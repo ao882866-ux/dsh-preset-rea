@@ -1,15 +1,17 @@
 # REA 预设 —— 把 https://github.com/morluto/rea 做成一个可选预设模式。
+# 当前跟随 rea-agents 7.0.0（274 个工具，19 个 family）。
 #
 # 设计要点：
 #   · 只有在新建会话时选中「REA 逆向」这个预设，才会挂载 REA 的 skill 与 MCP 工具；
 #     其它预设（standard / minimal / …）完全看不到这些工具，零开销。
-#   · REA 6.8+ 对 Node 有硬要求（^22.23.4 || ^24.22.1 || >=26.12.1），所以 MCP 直接用
+#   · REA 对 Node 有硬要求（^22.23.4 || ^24.22.1 || >=26.12.1），所以 MCP 直接用
 #     PATH 上的 node（要求系统 Node ≥ 24.22.1），不捆绑运行时。
 #   · rea-agents 是 package.json 里的普通依赖，安装时由包管理器装好；运行时先按包名解析
 #     （从 GitHub 安装的情形），解析不到再退回 bundle 内的 vendor/（本地 link: 开发安装
 #     没有依赖解析，靠它兜底）。skill 目录同样取自 rea-agents 包，版本与 MCP 服务器一致。
-#   · MCP 目录用 hot-cold + compact：初始只广播 5 个工具（约 7.5 KB），其余工具由
-#     discover_tools 按需装载并经 tools/list_changed 刷新，避免每次请求多背 340 KB。
+#   · MCP 目录用 hot-cold + compact：初始只广播 5 个工具（约 8.4 KB），其余工具由
+#     discover_tools 按需装载并经 tools/list_changed 刷新，避免每次请求多背约 400 KB
+#     的工具 schema。这是延迟广播，不是裁剪——不设 REA_MCP_TOOL_FAMILIES，274 个工具全在。
 - insert:
     - id: preset-rea
       name: '@deepseek-ai/dsh-agent-preset'
