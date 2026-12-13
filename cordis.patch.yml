@@ -1,5 +1,5 @@
 # REA 预设 —— 把 https://github.com/morluto/rea 做成一个可选预设模式。
-# 当前跟随 rea-agents 7.0.0（274 个工具，19 个 family）。
+# 当前跟随 rea-agents 7.1.0（285 个工具），适配 DSH 0.3.0-rc.1。
 #
 # 设计要点：
 #   · 只有在新建会话时选中「REA 逆向」这个预设，才会挂载 REA 的 skill 与 MCP 工具；
@@ -11,7 +11,7 @@
 #     没有依赖解析，靠它兜底）。skill 目录同样取自 rea-agents 包，版本与 MCP 服务器一致。
 #   · MCP 目录用 hot-cold + compact：初始只广播 5 个工具（约 8.4 KB），其余工具由
 #     discover_tools 按需装载并经 tools/list_changed 刷新，避免每次请求多背约 400 KB
-#     的工具 schema。这是延迟广播，不是裁剪——不设 REA_MCP_TOOL_FAMILIES，274 个工具全在。
+#     的工具 schema。这是延迟广播，不是裁剪——不设 REA_MCP_TOOL_FAMILIES，285 个工具全在。
 - insert:
     - id: preset-rea
       name: '@deepseek-ai/dsh-agent-preset'
@@ -54,10 +54,10 @@
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
             disabled: !!js process.platform !== 'win32'
+          # 0.2.3-alpha.2 起 applyPatch 默认跟随 edit，内置 standard 行不再写该键；
+          # 这里同样不写，保持与内置预设一致（模型会同时看到 edit 与 apply_patch）。
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
-            config:
-              applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
@@ -189,8 +189,13 @@
               searchTimeoutMs: 60000
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
-          - id: tool-office
-            name: '@deepseek-ai/dsh-tool-office'
+          # dsh-tool-office 在 0.2.3-alpha.2 改名为 dsh-tool-document，
+          # 工具由 office_* 改为 document_*；行 id 也改成 tool-document。
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
+          # standard 预设从 0.3.0-rc.1 起带 tool-cordis（只读运行时检查）。
+          - id: tool-cordis
+            name: '@deepseek-ai/dsh-tool-cordis'
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"

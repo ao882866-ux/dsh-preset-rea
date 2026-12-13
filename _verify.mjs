@@ -31,12 +31,16 @@ for (const f of pkg.files ?? []) check(existsSync(join(HERE, f)), `files 里的 
 check(pkg.dsh?.bundle?.patch === "./cordis.patch.yml", "dsh.bundle.patch 指向补丁", pkg.dsh?.bundle?.patch);
 
 // ── 2) 补丁结构 ─────────────────────────────────────────────────────────────
+// 与 DSH 0.3.0-rc.1 内置 standard 预设对齐：tool-office 已改名 tool-document，
+// 新增 tool-cordis；tool-fs 不再写 applyPatch（默认跟随 edit）。
 const STANDARD = [
   "persona", "agent-instructions", "time-context", "tool-bash", "tool-pwsh", "tool-fs",
   "tool-fs-search", "tool-jobs", "tool-schedule", "skill-filesystem", "tool-skill",
   "command-goal", "tool-goal", "planning", "compaction", "delegation", "tool-ask-user",
-  "tool-todo", "tool-web", "present", "tool-office", "tool-plugin-manager",
+  "tool-todo", "tool-web", "tool-cordis", "present", "tool-document", "tool-plugin-manager",
 ];
+// 曾经存在、在新版 DSH 里已移除的行 id，出现就是没适配。
+const REMOVED = ["tool-office"];
 const REA_ONLY = ["mcp-rea"];
 
 const jsTag = { tag: "tag:yaml.org,2002:js", resolve: (v) => v };
@@ -50,7 +54,12 @@ console.log(`preset id=${cfg.id} name=${cfg.name} order=${cfg.order} plugins=${i
 
 for (const id of STANDARD) if (!ids.includes(id)) { console.error("FAIL: 缺少 standard 能力行 " + id); bad++; }
 for (const id of ids) if (!STANDARD.includes(id) && !REA_ONLY.includes(id)) { console.error("FAIL: 多出未预期行 " + id); bad++; }
+for (const id of REMOVED) if (ids.includes(id)) { console.error("FAIL: 仍在使用已移除的行 " + id); bad++; }
 check(cfg.id === "rea", "预设 id 仍是 rea", cfg.id);
+
+// tool-fs 不应再写 applyPatch（新版默认跟随 edit），与内置 standard 一致。
+const toolFs = cfg.plugins.find((p) => p.id === "tool-fs");
+check(toolFs?.config?.applyPatch === undefined, "tool-fs 不写 applyPatch", JSON.stringify(toolFs?.config ?? null));
 
 // ── 3) 路径解析 ─────────────────────────────────────────────────────────────
 const baseUrl = "file:///" + PROFILE.replace(/\\/g, "/") + "/package.json";

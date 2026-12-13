@@ -8,8 +8,8 @@
 
 | 项 | 要求 |
 |---|---|
-| DSH | 0.2.2-rc.5（在 Desktop 版上验证） |
-| Node.js | **≥ 24.22.1**（或 22.23.4+、26.12.1+）。REA 7.0.0 仍是这个门槛，低于它的 Node 会在 MCP 启动时报错 |
+| DSH | **0.3.0-rc.1**（在 Desktop 版上验证） |
+| Node.js | **≥ 24.22.1**（或 22.23.4+、26.12.1+）。REA 7.1.0 仍是这个门槛，低于它的 Node 会在 MCP 启动时报错 |
 | 网络 | 首次安装需要，用于拉取 `rea-agents` |
 | REA 分析引擎 | 可选。Hopper / Ghidra / IDA / JADX 等不随本预设安装；静态 JavaScript / Electron 分析不需要引擎 |
 
@@ -38,7 +38,7 @@ plugin_manager(action: "remove_bundle", target: "dsh-preset-rea")
 | `skill-filesystem` | 在 standard 的随包 skill 目录之外，再加一条 `rea-agents/skills`，于是会话里多出 `reverse-engineer-anything` 这个 skill |
 | `mcp-rea` | 以 stdio 启动 `rea-agents mcp`，工具以 `mcp__rea__<name>` 注册 |
 
-`rea-agents` 是 `package.json` 里的普通依赖（`7.0.0`），安装 bundle 时由包管理器装好。运行时解析顺序：
+`rea-agents` 是 `package.json` 里的普通依赖（`7.1.0`），安装 bundle 时由包管理器装好。运行时解析顺序：
 
 1. 从 profile 解析 `rea-agents/package.json`（GitHub 安装的情形）
 2. 退回 bundle 内的 `vendor/node_modules/rea-agents`（本地 `link:` 开发安装，没有依赖解析）
@@ -47,9 +47,9 @@ skill 目录取自 `rea-agents` 包本身，所以 skill 描述的工具清单�
 
 ## 是不是全量 REA
 
-是。hot-cold 只是**延迟广播**，不是裁剪：初始 5 个工具，其余 269 个由 `discover_tools`
-按需装载。实测把所有分页拉完，`tools/list` 最终给出 **275 个工具**（274 个 REA 工具 +
-`discover_tools` 自身），覆盖上游全部 19 个 family：`native` / `direct` / `enhanced` /
+是。hot-cold 只是**延迟广播**，不是裁剪：初始 5 个工具，其余 280 个由 `discover_tools`
+按需装载。实测把所有分页拉完，`tools/list` 最终给出 **286 个工具**（285 个 REA 工具 +
+`discover_tools` 自身），覆盖上游全部 family：`native` / `direct` / `enhanced` /
 `application` / `artifact` / `adb` / `session` / `browser` / `frida` / `managed` / `android` /
 `electron` / `jeb` / `uefi` / `flutter` / `apktool` / `pcap` / `javascript-runtime` / `firmware`。
 
@@ -62,12 +62,12 @@ skill 目录取自 `rea-agents` 包本身，所以 skill 描述的工具清单�
 
 ## 为什么用 hot-cold 目录
 
-REA 7.0.0 共 274 个工具，`full` 档一次广播的 `tools/list` 约 400 KB —— 每次请求都进上下文。本预设设了两个环境变量：
+REA 7.1.0 共 285 个工具，`full` 档一次广播的 `tools/list` 约 400 KB —— 每次请求都进上下文。本预设设了两个环境变量：
 
 | 变量 | 值 | 效果 |
 |---|---|---|
 | `REA_MCP_TOOL_CATALOG_PROFILE` | `hot-cold` | 初始只广播 `open_binary` / `binary_session` / `close_binary` / `get_evidence_bundle` / `discover_tools`（5 个，约 8.4 KB） |
-| `REA_MCP_INPUT_SCHEMA_PROFILE` | `compact` | 输入 schema 走紧凑档（7.0.0 只接受 `compact`，`full` 已移除） |
+| `REA_MCP_INPUT_SCHEMA_PROFILE` | `compact` | 输入 schema 走紧凑档（7.x 只接受 `compact`，`full` 已移除） |
 
 其余工具由 `mcp__rea__discover_tools` 按 `query`（任务关键词）或 `names`（精确工具名）装载，装载后服务端发 `tools/list_changed`，`dsh-mcp-client` 会重新 sync 工具表，不需要重连。
 
@@ -84,6 +84,14 @@ node _smoke-system.mjs
 ```
 
 `vendor/` 与 `node_modules/` 已在 `.gitignore` 里：发布产物由 `package.json` 的 `dependencies` 提供 `rea-agents`，仓库本身不含它。本地 `link:` 安装没有依赖解析，才靠 `vendor/` 兜底。
+
+## 版本适配记录
+
+| 插件版本 | DSH | rea-agents | 关键变更 |
+|---|---|---|---|
+| 1.2.0 | 0.3.0-rc.1 | 7.1.0 | `tool-office` → `tool-document`（工具改名 `document_*`）；新增 `tool-cordis`；`tool-fs` 去掉 `applyPatch`（新版默认跟随 `edit`）；声明 `engines.dsh` |
+| 1.1.0 | 0.2.2-rc.5 | 7.0.0 | 274 工具 |
+| 1.0.0 | 0.2.2-rc.5 | 6.10.1 | 首个版本 |
 
 ## 许可
 
