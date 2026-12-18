@@ -1,6 +1,6 @@
 {
   "name": "dsh-preset-rea",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "description": "REA (Reverse Engineer Anything) agent preset for DeepSeek Harness: the standard coding toolset plus the REA skill and the REA MCP server, mounted only while this preset is selected.",
   "license": "MIT",
@@ -28,7 +28,7 @@
     "icon.svg"
   ],
   "dependencies": {
-    "rea-agents": "7.1.0"
+    "rea-agents": "7.2.0"
   },
   "engines": {
     "dsh": "^0.3.0-rc.1"

@@ -8,8 +8,8 @@
 
 | 项 | 要求 |
 |---|---|
-| DSH | **0.3.0-rc.1**（在 Desktop 版上验证） |
-| Node.js | **≥ 24.22.1**（或 22.23.4+、26.12.1+）。REA 7.1.0 仍是这个门槛，低于它的 Node 会在 MCP 启动时报错 |
+| DSH | **0.3.0-rc.1+**（在 Desktop 0.3.0-rc.4 上验证） |
+| Node.js | **≥ 24.22.1**（或 22.23.4+、26.12.1+）。REA 7.2.0 仍是这个门槛，低于它的 Node 会在 MCP 启动时报错 |
 | 网络 | 首次安装需要，用于拉取 `rea-agents` |
 | REA 分析引擎 | 可选。Hopper / Ghidra / IDA / JADX 等不随本预设安装；静态 JavaScript / Electron 分析不需要引擎 |
 
@@ -17,11 +17,34 @@
 
 ## 安装
 
+在 DSH 的 **插件** 页点「添加插件」，输入包名：
+
 ```text
-plugin_manager(action: "install_bundle", target: "github:ao882866-ux/dsh-preset-rea")
+dsh-preset-rea
 ```
 
+（等价于 `plugin_manager(action: "install_bundle", target: "dsh-preset-rea")`。）
+
 装完重启 DSH，在**新会话**的预设下拉里选「REA 逆向」。
+
+## 更新
+
+从 npm 安装的插件可以在 DSH 的**插件**页直接更新：DSH 会检查 npm registry 上的新版本，
+在插件卡片上显示「可更新」，点「更新到 x.y.z」即可（`plugin_manager` 的
+`list_bundles` 里该插件会带 `update: "registry"`）。
+
+也可以让 Agent 调用 `plugin_manager`：
+
+```text
+plugin_manager(action: "list_bundles")                         # 看 update 字段
+plugin_manager(action: "install_bundle", target: "dsh-preset-rea@latest")
+```
+
+（从 npm 安装后也能用 `npm view dsh-preset-rea version` 查看最新版。）
+
+> 注意：DSH 的自动更新通道只认 **npm registry 安装**的插件。从 GitHub
+> （`github:ao882866-ux/dsh-preset-rea`）或本地 `link:` 安装的插件不会显示「检查更新」，
+> 需要先卸载再用包名安装，或者重新执行 `install_bundle github:...` 手动拉更新。
 
 卸载：
 
@@ -38,7 +61,7 @@ plugin_manager(action: "remove_bundle", target: "dsh-preset-rea")
 | `skill-filesystem` | 在 standard 的随包 skill 目录之外，再加一条 `rea-agents/skills`，于是会话里多出 `reverse-engineer-anything` 这个 skill |
 | `mcp-rea` | 以 stdio 启动 `rea-agents mcp`，工具以 `mcp__rea__<name>` 注册 |
 
-`rea-agents` 是 `package.json` 里的普通依赖（`7.1.0`），安装 bundle 时由包管理器装好。运行时解析顺序：
+`rea-agents` 是 `package.json` 里的普通依赖（`7.2.0`），安装 bundle 时由包管理器装好。运行时解析顺序：
 
 1. 从 profile 解析 `rea-agents/package.json`（GitHub 安装的情形）
 2. 退回 bundle 内的 `vendor/node_modules/rea-agents`（本地 `link:` 开发安装，没有依赖解析）
@@ -47,8 +70,8 @@ skill 目录取自 `rea-agents` 包本身，所以 skill 描述的工具清单�
 
 ## 是不是全量 REA
 
-是。hot-cold 只是**延迟广播**，不是裁剪：初始 5 个工具，其余 280 个由 `discover_tools`
-按需装载。实测把所有分页拉完，`tools/list` 最终给出 **286 个工具**（285 个 REA 工具 +
+是。hot-cold 只是**延迟广播**，不是裁剪：初始 5 个工具，其余 283 个由 `discover_tools`
+按需装载。实测把所有分页拉完，`tools/list` 最终给出 **289 个工具**（288 个 REA 工具 +
 `discover_tools` 自身），覆盖上游全部 family：`native` / `direct` / `enhanced` /
 `application` / `artifact` / `adb` / `session` / `browser` / `frida` / `managed` / `android` /
 `electron` / `jeb` / `uefi` / `flutter` / `apktool` / `pcap` / `javascript-runtime` / `firmware`。
@@ -62,7 +85,7 @@ skill 目录取自 `rea-agents` 包本身，所以 skill 描述的工具清单�
 
 ## 为什么用 hot-cold 目录
 
-REA 7.1.0 共 285 个工具，`full` 档一次广播的 `tools/list` 约 400 KB —— 每次请求都进上下文。本预设设了两个环境变量：
+REA 7.2.0 共 288 个工具，`full` 档一次广播的 `tools/list` 约 400 KB —— 每次请求都进上下文。本预设设了两个环境变量：
 
 | 变量 | 值 | 效果 |
 |---|---|---|
@@ -89,6 +112,7 @@ node _smoke-system.mjs
 
 | 插件版本 | DSH | rea-agents | 关键变更 |
 |---|---|---|---|
+| 1.3.0 | 0.3.0-rc.4 | 7.2.0 | 发布到 npm，支持在 DSH 插件页内更新；REA 288 工具 |
 | 1.2.0 | 0.3.0-rc.1 | 7.1.0 | `tool-office` → `tool-document`（工具改名 `document_*`）；新增 `tool-cordis`；`tool-fs` 去掉 `applyPatch`（新版默认跟随 `edit`）；声明 `engines.dsh` |
 | 1.1.0 | 0.2.2-rc.5 | 7.0.0 | 274 工具 |
 | 1.0.0 | 0.2.2-rc.5 | 6.10.1 | 首个版本 |
